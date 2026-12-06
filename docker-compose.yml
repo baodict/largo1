@@ -1,0 +1,35 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8088}:8000"
+    environment:
+      APP_NAME: Largo1
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
+      APP_URL: ${APP_URL:-http://localhost:8088}
+      DATABASE_URL: postgres://largo1:${DB_PASSWORD:?Set DB_PASSWORD in .env}@db:5432/largo1?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/storage
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: largo1
+      POSTGRES_DB: largo1
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U largo1 -d largo1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  database:
+  uploads:
